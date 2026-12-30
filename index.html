@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Хуна Арабия">
+<meta name="theme-color" content="#0a3a4a">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Хуна Арабия тренажёр</title>
+<meta name="claude:search" content="Тренажёр арабского языка по учебнику HUNA ARABIC, том 1. В нём восемь глав с диалогами и переводом, карточки слов с интервальным повторением, тесты, правила и домашние задания. Мобильное учебное приложение в бирюзово-синих тонах, похожее на карточки для заучивания слов.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Идея: тетрадь ученика. Спокойный светлый фон, тёмно-бирюзовая шапка как в учебнике, крупный арабский текст. */
+:root{--bg:#f2f6f6;--surface:#fff;--ink:#0d2b33;--muted:#5b747a;--line:#d7e2e3;--accent:#0e7c86;--deep:#0a3a4a;--soft:#e0f1f2;--good:#1f8a4c;--bad:#c2412d;--on:#fff;
+--ui:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ar:"Noto Naskh Arabic","Geeza Pro","Noto Sans Arabic","Traditional Arabic",serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#07181d;--surface:#0f262d;--ink:#e6f1f2;--muted:#8fa9ae;--line:#1e3d45;--accent:#3cc0c9;--deep:#06222b;--soft:#12353c;--good:#4cc38a;--bad:#f0806c;--on:#04161a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#07181d;--surface:#0f262d;--ink:#e6f1f2;--muted:#8fa9ae;--line:#1e3d45;--accent:#3cc0c9;--deep:#06222b;--soft:#12353c;--good:#4cc38a;--bad:#f0806c;--on:#04161a}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--ui);-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto}
+header{background:var(--deep);color:#eaf6f7;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:12px}
+header h1{font-size:17px;margin:0;font-weight:700;flex:1;text-wrap:balance}
+header .ar{font-size:20px;color:#7fdbe2}
+#pos-chip{background:#ffffff1f;border:0;border-radius:999px;padding:6px 12px;font-size:13px;color:#eaf6f7}
+main{flex:1;overflow-y:auto;padding:16px 16px 28px;display:flex;flex-direction:column;gap:14px}
+nav{display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;padding:8px 2px 10px;font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current="page"]{color:var(--accent);font-weight:700}
+.ar{font-family:var(--ar);direction:rtl;unicode-bidi:isolate;line-height:1.9}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stack{display:flex;flex-direction:column;gap:10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h2{font-size:19px;margin:0;text-wrap:balance}h3{font-size:15px;margin:0;color:var(--muted);font-weight:500}
+.muted{color:var(--muted);font-size:14px}.small{font-size:13px}
+.btn{background:var(--accent);color:var(--on);border:0;border-radius:12px;padding:12px 16px;font-weight:700;min-height:46px}
+.btn.ghost{background:var(--soft);color:var(--accent)}.btn.line{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.btn.wide{width:100%}.btn.line:not(.wide){align-self:flex-start}.btn:disabled{opacity:.45}
+.btn.good{background:var(--good)}.btn.bad{background:var(--bad)}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:14px;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+select,input[type=text],input[type=date],input[type=search],textarea{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;max-width:100%}
+textarea{width:100%;min-height:96px;resize:vertical}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.spk{background:var(--soft);color:var(--accent);border:0;border-radius:50%;width:36px;height:36px;flex:none;display:grid;place-items:center}
+.spk svg{width:18px;height:18px;fill:currentColor}
+body.no-audio .spk,body.no-audio .needs-audio{display:none}
+.list{display:flex;flex-direction:column}.list>*{border-top:1px solid var(--line);padding:10px 0}.list>*:first-child{border-top:0}
+.word{display:flex;align-items:center;gap:10px}.word .ru{flex:1;min-width:0}.word .ar{font-size:22px;text-align:right}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}.dot.b1{background:#e0a23c}.dot.b2{background:var(--accent)}.dot.b3{background:var(--good)}
+.linkrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:12px 0}
+.linkrow .num{width:38px;height:38px;border-radius:10px;background:var(--deep);color:#7fdbe2;display:grid;place-items:center;font-weight:700;flex:none}
+.linkrow .t{flex:1;min-width:0}.linkrow .go{color:var(--muted)}
+.dl{padding:10px 0;border-top:1px solid var(--line)}.dl:first-child{border-top:0}
+.dl .who{font-size:16px;color:var(--accent);font-family:var(--ar);direction:rtl;display:block;text-align:right}
+.dl .txt{font-size:24px;text-align:right;display:block}.dl .tr{font-size:14px;color:var(--muted)}
+.dl .txt.hide{filter:blur(7px);cursor:pointer}
+.flash{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;cursor:pointer}
+.flash .big{font-size:38px}.flash .bigru{font-size:22px;font-weight:700}
+.opts{display:grid;gap:8px}.opt{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;min-height:50px}
+.opt.ar{font-size:23px;text-align:right}.opt.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--surface))}.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--surface))}
+.tok{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 12px;font-size:22px}
+.tokrow{display:flex;flex-wrap:wrap;gap:8px;direction:rtl;min-height:52px;align-items:center}
+.answer{border:1px dashed var(--line);border-radius:12px;padding:8px}
+.tbl{display:grid;gap:0}.tbl>div{display:grid;grid-template-columns:1fr;gap:2px;padding:9px 0;border-top:1px solid var(--line)}.tbl>div:first-child{border-top:0}
+.tbl .ar{font-size:21px;text-align:right}
+.key{background:var(--soft);border-radius:12px;padding:12px}
+.check{display:flex;gap:10px;align-items:center;min-height:40px}.check input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.stat{flex:1;min-width:90px}.stat b{font-size:24px;display:block;font-variant-numeric:tabular-nums}
+.pre{white-space:pre-line}
+details>summary{cursor:pointer;font-weight:700;padding:4px 0}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Хуна Арабия <span class="ar">هُنَا العَرَبِيَّة</span></h1>
+  <button id="pos-chip" type="button" aria-label="Где я сейчас в учебнике">Глава 1</button>
+</header>
+<main id="view" tabindex="-1">
+  <div class="card stack"><h2>Тренажёр по учебнику, том 1</h2><p class="muted">Загружаю слова и диалоги…</p></div>
+</main>
+<nav aria-label="Разделы">
+  <button type="button" data-tab="today"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Сегодня</button>
+  <button type="button" data-tab="book"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5"/></svg>Книга</button>
+  <button type="button" data-tab="words"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 012 2v10"/></svg>Слова</button>
+  <button type="button" data-tab="test"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1h10"/></svg>Тест</button>
+  <button type="button" data-tab="homework"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>Д/З</button>
+</nav>
+</div>
+<script src="data.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+</body>
+</html>
