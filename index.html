@@ -99,9 +99,18 @@ details>summary{cursor:pointer;font-weight:700;padding:4px 0}
   <button type="button" data-tab="homework"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>Д/З</button>
 </nav>
 </div>
-<script src="data.js"></script>
-<script src="content.js"></script>
-<script src="app.js"></script>
-<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<script src="data.js?v=9"></script>
+<script src="content.js?v=9"></script>
+<script src="app.js?v=9"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  // когда на сайте появилась новая версия, страница один раз перезагружается сама
+  var hadController = !!navigator.serviceWorker.controller, reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js").then(function (r) {
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) r.update().catch(function () {}); });
+  }).catch(function () {});
+}
+</script>
 </body>
 </html>
