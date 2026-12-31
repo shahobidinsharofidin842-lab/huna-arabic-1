@@ -75,6 +75,9 @@ function fullEnding(text) {
 function speak(text) {
   text = String(text).replace(/ﷺ/g, " صلى الله عليه وسلم ").replace(/[|–\-\/=()«»"…_+]/g, "، ").replace(/\s+/g, " ").trim();
   if (!text) return;
+  // Голос путается на словах, которые начинаются с алифа с огласовкой (اِسْم читал как «асам»).
+  // Для озвучки ставим хамзу: اِ → إِ, اُ → أُ, اَ → أَ. На экране слово остаётся как в учебнике.
+  text = text.replace(/(^|[\s،])ا([\u064E\u064F\u0650])/g, (m, a, h) => a + (h === "\u0650" ? "إ" : "أ") + h);
   text = fullEnding(text);
   try {
     if (arVoice) {
