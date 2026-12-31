@@ -59,9 +59,23 @@ function pickVoice() {
   try { const v = speechSynthesis.getVoices().filter(v => /^ar/i.test(v.lang)); arVoice = v.find(x => /SA|EG/i.test(x.lang)) || v[0] || null; } catch (e) { arVoice = null; }
   document.body.classList.toggle("no-audio", !(arVoice || tts));
 }
+// Голос телефона глотает последнюю краткую гласную (حَالُكَ звучит как «халюк»).
+// В коротких словах дописываем букву долготы, чтобы окончание было слышно: كَ → كا, كِ → كي, ـُ → ـو.
+function fullEnding(text) {
+  return text.split("،").map(part => {
+    const p = part.trim();
+    if (!p || p.split(" ").length > 2) return part;
+    const last = p[p.length - 1], add = { "\u064E": "ا", "\u0650": "ي", "\u064F": "و" }[last];
+    if (!add) return part;
+    const before = p[p.length - 2];
+    if (before === "ا" || before === "ى" || before === "ة") return part;
+    return " " + p + add + " ";
+  }).join("،");
+}
 function speak(text) {
   text = String(text).replace(/ﷺ/g, " صلى الله عليه وسلم ").replace(/[|–\-\/=()«»"…_+]/g, "، ").replace(/\s+/g, " ").trim();
   if (!text) return;
+  text = fullEnding(text);
   try {
     if (arVoice) {
       speechSynthesis.cancel();
