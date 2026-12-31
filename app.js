@@ -205,6 +205,14 @@ function vChapter() {
   ${notes.length ? `<section class="card stack"><h2>Правила главы</h2>${notes.map(n => `<details><summary>${esc(n.t)}</summary>${n.p ? `<p class="muted">${esc(n.p)}</p>` : ""}${table(n.rows)}</details>`).join("")}</section>` : ""}
   <button class="btn line wide" type="button" data-act="hw-ch">Домашние задания главы</button>`;
 }
+// Переход между диалогами подряд по всей книге. Режим (перевод, заучивание) при переходе сохраняется.
+function dlgNav(d) {
+  const i = DIALOGS.indexOf(d), p = DIALOGS[i - 1], n = DIALOGS[i + 1];
+  const lbl = x => `Диалог ${x.n}${x.ch !== d.ch ? ", глава " + x.ch : ""}`;
+  return `<div class="row" style="flex-wrap:nowrap">
+    <button class="btn line" style="flex:1" type="button" ${p ? `data-dlg="${p.id}"` : "disabled"}>‹ ${p ? lbl(p) : "Начало"}</button>
+    <button class="btn" style="flex:1" type="button" ${n ? `data-dlg="${n.id}"` : "disabled"}>${n ? lbl(n) : "Конец книги"} ›</button></div>`;
+}
 function vDialog() {
   const d = DIALOGS.find(x => x.id === UI.dlg), o = UI.dOpt;
   const all = d.lines.map(l => l[1]).join(" . ");
@@ -222,6 +230,7 @@ function vDialog() {
       <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${spkBtn(l[1])}<span class="ar txt ${o.mem ? "hide" : ""}" style="flex:1" ${o.mem ? 'data-reveal="1"' : ""}>${esc(o.har ? l[1] : noHar(l[1]))}</span></div>
       ${o.tr || o.mem ? `<div class="tr">${esc(l[2])}</div>` : ""}</div>`).join("")}</div>
   </section>
+  ${dlgNav(d)}
   <section class="card stack"><h3>Слова к диалогу</h3><div class="list">${lesWords(d.ch, d.les).map(wordRow).join("")}</div></section>`;
 }
 
