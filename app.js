@@ -9,6 +9,7 @@ const norm = s => noHar(s).replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").rep
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const INTERVALS = [0, 1, 2, 4, 7, 15, 30]; // дни до следующего повтора по ступеням
 const KEY = "huna1-state";
+const APP_VERSION = 8; // увеличивай при каждом обновлении вместе с номером в sw.js
 const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 010 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- состояние ----------
@@ -170,6 +171,7 @@ function vToday() {
     <label class="row needs-audio">Скорость голоса <select id="set-rate"><option value="0.65" ${S.rate == 0.65 ? "selected" : ""}>медленно</option><option value="0.85" ${S.rate == 0.85 ? "selected" : ""}>спокойно</option><option value="1" ${S.rate == 1 ? "selected" : ""}>обычно</option></select></label>
     <label class="row">На карточке сначала <select id="set-front"><option value="ar" ${S.front === "ar" ? "selected" : ""}>арабское слово</option><option value="ru" ${S.front === "ru" ? "selected" : ""}>перевод</option></select></label>
     <p class="muted small">${esc(syncNote)}.</p>
+    <div class="row" style="justify-content:space-between"><span class="muted small">Версия ${APP_VERSION}</span><button class="btn line" type="button" data-act="reload">Обновить приложение</button></div>
   </section>`;
 }
 function pendingHw() {
@@ -401,6 +403,12 @@ function render() {
   $("#pos-chip").textContent = `Глава ${S.pos.ch}, урок ${S.pos.les}`;
 }
 const ACT = {
+  reload: async () => {
+    // забираем свежие файлы с сайта; прогресс лежит отдельно и не стирается
+    try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+    try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {}
+    location.reload();
+  },
   review: startReview,
   "review-les": () => startCards(shuffle(lesWords(S.pos.ch, S.pos.les))),
   "open-lesson": () => go("book", { ch: S.pos.ch, dlg: (DIALOGS.find(d => d.ch === S.pos.ch && d.les === S.pos.les) || {}).id || null, ref: false }),
