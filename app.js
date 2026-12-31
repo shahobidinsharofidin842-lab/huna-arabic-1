@@ -9,7 +9,7 @@ const norm = s => noHar(s).replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").rep
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const INTERVALS = [0, 1, 2, 4, 7, 15, 30]; // дни до следующего повтора по ступеням
 const KEY = "huna1-state";
-const APP_VERSION = 8; // увеличивай при каждом обновлении вместе с номером в sw.js
+const APP_VERSION = 9; // увеличивай при каждом обновлении вместе с номером в sw.js
 const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 010 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- состояние ----------
@@ -219,6 +219,7 @@ function vDialog() {
   const d = DIALOGS.find(x => x.id === UI.dlg), o = UI.dOpt;
   const all = d.lines.map(l => l[1]).join(" . ");
   return `<button class="btn line" type="button" data-act="dlg-back">‹ К главе ${d.ch}</button>
+  ${dlgNav(d)}
   <section class="card stack">
     <h3>Глава ${d.ch}, урок ${d.les}, стр. ${d.page}</h3><h2>Диалог ${d.n}</h2>
     <div class="row">
