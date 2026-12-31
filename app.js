@@ -9,7 +9,7 @@ const norm = s => noHar(s).replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").rep
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const INTERVALS = [0, 1, 2, 4, 7, 15, 30]; // дни до следующего повтора по ступеням
 const KEY = "huna1-state";
-const APP_VERSION = 9; // увеличивай при каждом обновлении вместе с номером в sw.js
+const APP_VERSION = 10; // увеличивай при каждом обновлении вместе с номером в sw.js
 const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 010 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- состояние ----------
@@ -228,7 +228,7 @@ function vDialog() {
       <button class="chip" type="button" data-dopt="mem" aria-pressed="${o.mem}">Заучивание</button>
       <button class="chip needs-audio" type="button" data-say="${esc(all)}">Слушать всё</button>
     </div>
-    ${o.mem ? `<p class="muted small">Вспомни реплику по переводу, потом нажми на неё и проверь себя.</p>` : ""}
+    ${o.mem ? `<p class="muted small">Вспомни реплику по переводу, потом нажми на неё и проверь себя. Нажми ещё раз, чтобы снова скрыть.</p>` : ""}
     <div>${d.lines.map(l => `<div class="dl"><span class="who">${esc(o.har ? l[0] : noHar(l[0]))}</span>
       <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${spkBtn(l[1])}<span class="ar txt ${o.mem ? "hide" : ""}" style="flex:1" ${o.mem ? 'data-reveal="1"' : ""}>${esc(o.har ? l[1] : noHar(l[1]))}</span></div>
       ${o.tr || o.mem ? `<div class="tr">${esc(l[2])}</div>` : ""}</div>`).join("")}</div>
@@ -500,7 +500,7 @@ document.addEventListener("click", e => {
   if (d.ch) return go("book", { ch: +d.ch, dlg: null, ref: false });
   if (d.dlg) return go("book", { ch: DIALOGS.find(x => x.id === d.dlg).ch, dlg: d.dlg, ref: false });
   if (d.dopt) { UI.dOpt[d.dopt] = !UI.dOpt[d.dopt]; return render(); }
-  if (d.reveal) { el.classList.remove("hide"); return; }
+  if (d.reveal) { el.classList.toggle("hide"); return; }
   if (d.grade) {
     const s = UI.sess, id = s.q.shift(), ok = d.grade === "1";
     if (!s.seen[id]) { s.seen[id] = 1; ok ? s.ok++ : s.bad++; grade(id, ok); } else if (!ok) grade(id, false);
