@@ -334,8 +334,8 @@ function vQuestion() {
   if (q.kind === "build") {
     const left = q.pool.filter(p => !q.picked.includes(p));
     return head + `<section class="card stack"><h3>Собери фразу по-арабски</h3><p style="font-size:18px"><b>${esc(q.prompt)}</b></p>
-      <div class="answer"><div class="tokrow ar">${q.picked.map((p, k) => `<button class="tok ar ${q.sel === k && !ans ? "sel" : ""}" type="button" data-unpick="${k}" ${ans ? "disabled" : ""}>${esc(p.t)}</button>`).join("") || '<span class="muted small" style="direction:ltr">Нажимай слова по порядку</span>'}</div></div>
-      ${ans ? "" : `<p class="muted small">${q.sel != null ? "Теперь нажми слово снизу, оно встанет перед выделенным. Нажми на выделенное ещё раз, чтобы убрать его." : "Чтобы вставить слово в середину, сначала нажми в ответе на слово, перед которым оно должно стоять."}</p>`}
+      <div class="answer"><div class="tokrow ar">${q.picked.map((p, k) => `<button class="tok ar" type="button" data-unpick="${k}" ${ans ? "disabled" : ""}>${esc(p.t)}</button>`).join("") || '<span class="muted small" style="direction:ltr">Нажимай слова по порядку</span>'}</div></div>
+      ${ans ? "" : `<p class="muted small">Нажми слово, чтобы добавить его в конец. Зажми слово и тащи пальцем, чтобы поставить его на любое место. Нажми слово в ответе, чтобы убрать.</p>`}
       <div class="tokrow ar">${left.map(p => `<button class="tok ar" type="button" data-pick="${q.pool.indexOf(p)}" ${ans ? "disabled" : ""}>${esc(p.t)}</button>`).join("")}</div>
       ${ans ? `<div class="key stack"><b style="color:var(--${q.right ? "good" : "bad"})">${q.right ? "Верно" : "Правильно так"}</b><div class="row" style="flex-wrap:nowrap">${spkBtn(q.say)}<span class="ar" style="font-size:23px;flex:1;text-align:right">${esc(q.say)}</span></div></div><button class="btn wide" type="button" data-act="next">Дальше</button>`
         : `<button class="btn wide" type="button" data-act="check-build" ${left.length ? "disabled" : ""}>Проверить</button>`}</section>`;
@@ -411,7 +411,67 @@ const ACT = {
   "check-build": () => { const q = UI.sess.qs[UI.sess.i]; answer(q, q.picked.map(p => p.t).join(" ") === q.target.join(" ")); render(); speak(q.say); },
   "add-custom": () => { const t = $("#custom-text").value.trim(); if (!t) { $("#custom-text").focus(); return; } S.custom.push({ id: "u" + Date.now(), t, due: $("#custom-date").value || "", done: false }); save(); render(); }
 };
+// Перетаскивание слов в задании «Собери фразу»: зажал слово, довёл до нужного места, отпустил.
+let drag = null, skipClick = false;
+function dragEnd() {
+  if (!drag) return;
+  if (drag.ghost) drag.ghost.remove();
+  if (drag.mark) drag.mark.remove();
+  drag.el.style.opacity = "";
+}
+document.addEventListener("pointerdown", e => {
+  const t = e.target.closest(".tok");
+  if (!t || t.disabled || !UI.sess || UI.sess.kind !== "test") return;
+  const q = UI.sess.qs[UI.sess.i];
+  if (!q || q.kind !== "build" || q.answered) return;
+  drag = { el: t, x: e.clientX, y: e.clientY, on: false, q, id: e.pointerId, idx: null,
+    item: t.dataset.pick != null ? q.pool[+t.dataset.pick] : q.picked[+t.dataset.unpick] };
+});
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    drag.on = true;
+    const r = drag.el.getBoundingClientRect();
+    drag.ghost = drag.el.cloneNode(true);
+    Object.assign(drag.ghost.style, { position: "fixed", left: "0", top: "0", pointerEvents: "none", zIndex: 50, margin: 0, boxShadow: "0 6px 18px #0004" });
+    drag.w = r.width; drag.h = r.height;
+    document.body.appendChild(drag.ghost);
+    drag.mark = document.createElement("span"); drag.mark.className = "ins";
+    drag.el.style.opacity = ".3";
+  }
+  e.preventDefault();
+  drag.ghost.style.transform = `translate(${e.clientX - drag.w / 2}px,${e.clientY - drag.h - 14}px)`;
+  const box = $(".answer"), row = box && $(".tokrow", box);
+  if (!row) return;
+  const b = box.getBoundingClientRect();
+  if (e.clientY < b.top - 40 || e.clientY > b.bottom + 12) { drag.mark.remove(); drag.idx = null; return; }
+  const toks = [...row.querySelectorAll(".tok")].filter(x => x !== drag.el);
+  let idx = toks.length;
+  for (let k = 0; k < toks.length; k++) {
+    const r = toks[k].getBoundingClientRect();
+    // строка идёт справа налево: слово встаёт перед тем, что левее пальца или ниже строкой
+    if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX > r.left + r.width / 2)) { idx = k; break; }
+  }
+  drag.idx = idx;
+  if (idx < toks.length) row.insertBefore(drag.mark, toks[idx]); else row.appendChild(drag.mark);
+}, { passive: false });
+document.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  if (d.on) {
+    dragEnd();
+    const p = d.q.picked.filter(x => x !== d.item);
+    if (d.idx != null) p.splice(d.idx, 0, d.item);
+    d.q.picked = p;
+    skipClick = true; setTimeout(() => { skipClick = false; }, 60);
+    render();
+  }
+  drag = null;
+});
+document.addEventListener("pointercancel", () => { if (drag && drag.on) { dragEnd(); render(); } drag = null; });
 document.addEventListener("click", e => {
+  if (skipClick) return;
   const el = e.target.closest("[data-say],[data-act],[data-tab],[data-ch],[data-dlg],[data-dopt],[data-reveal],[data-grade],[data-wf],[data-tmode],[data-tn],[data-opt],[data-pick],[data-unpick],[data-key],[data-learn],[data-testles],[data-delcustom],#pos-chip");
   if (!el) return;
   const d = el.dataset;
@@ -435,8 +495,8 @@ document.addEventListener("click", e => {
   if (d.tmode) { UI.tset.mode = d.tmode; return render(); }
   if (d.tn) { UI.tset.n = +d.tn; return render(); }
   if (d.opt != null) { const q = UI.sess.qs[UI.sess.i]; q.chosen = +d.opt; answer(q, q.opts[q.chosen].ok); render(); if (q.kind !== "ear") speak(q.say); return; }
-  if (d.pick != null) { const q = UI.sess.qs[UI.sess.i]; if (q.sel != null) { q.picked.splice(q.sel, 0, q.pool[+d.pick]); q.sel = null; } else q.picked.push(q.pool[+d.pick]); return render(); }
-  if (d.unpick != null) { const q = UI.sess.qs[UI.sess.i], k = +d.unpick; if (q.sel === k) { q.picked.splice(k, 1); q.sel = null; } else q.sel = k; return render(); }
+  if (d.pick != null) { const q = UI.sess.qs[UI.sess.i]; q.picked.push(q.pool[+d.pick]); return render(); }
+  if (d.unpick != null) { const q = UI.sess.qs[UI.sess.i]; q.picked.splice(+d.unpick, 1); return render(); }
   if (d.key) { UI.openKey[d.key] = !UI.openKey[d.key]; return render(); }
   if (d.learn) { const [c, l] = d.learn.split(":").map(Number); return startCards(shuffle(lesWords(c, l))); }
   if (d.testles) { const [c, l] = d.testles.split(":").map(Number); S.pos = { ch: c, les: l }; save(); return startTest("les", "mix", 10); }
