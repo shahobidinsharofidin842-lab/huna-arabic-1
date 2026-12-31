@@ -334,7 +334,8 @@ function vQuestion() {
   if (q.kind === "build") {
     const left = q.pool.filter(p => !q.picked.includes(p));
     return head + `<section class="card stack"><h3>Собери фразу по-арабски</h3><p style="font-size:18px"><b>${esc(q.prompt)}</b></p>
-      <div class="answer"><div class="tokrow ar">${q.picked.map((p, k) => `<button class="tok ar" type="button" data-unpick="${k}" ${ans ? "disabled" : ""}>${esc(p.t)}</button>`).join("") || '<span class="muted small" style="direction:ltr">Нажимай слова по порядку</span>'}</div></div>
+      <div class="answer"><div class="tokrow ar">${q.picked.map((p, k) => `<button class="tok ar ${q.sel === k && !ans ? "sel" : ""}" type="button" data-unpick="${k}" ${ans ? "disabled" : ""}>${esc(p.t)}</button>`).join("") || '<span class="muted small" style="direction:ltr">Нажимай слова по порядку</span>'}</div></div>
+      ${ans ? "" : `<p class="muted small">${q.sel != null ? "Теперь нажми слово снизу, оно встанет перед выделенным. Нажми на выделенное ещё раз, чтобы убрать его." : "Чтобы вставить слово в середину, сначала нажми в ответе на слово, перед которым оно должно стоять."}</p>`}
       <div class="tokrow ar">${left.map(p => `<button class="tok ar" type="button" data-pick="${q.pool.indexOf(p)}" ${ans ? "disabled" : ""}>${esc(p.t)}</button>`).join("")}</div>
       ${ans ? `<div class="key stack"><b style="color:var(--${q.right ? "good" : "bad"})">${q.right ? "Верно" : "Правильно так"}</b><div class="row" style="flex-wrap:nowrap">${spkBtn(q.say)}<span class="ar" style="font-size:23px;flex:1;text-align:right">${esc(q.say)}</span></div></div><button class="btn wide" type="button" data-act="next">Дальше</button>`
         : `<button class="btn wide" type="button" data-act="check-build" ${left.length ? "disabled" : ""}>Проверить</button>`}</section>`;
@@ -434,8 +435,8 @@ document.addEventListener("click", e => {
   if (d.tmode) { UI.tset.mode = d.tmode; return render(); }
   if (d.tn) { UI.tset.n = +d.tn; return render(); }
   if (d.opt != null) { const q = UI.sess.qs[UI.sess.i]; q.chosen = +d.opt; answer(q, q.opts[q.chosen].ok); render(); if (q.kind !== "ear") speak(q.say); return; }
-  if (d.pick != null) { const q = UI.sess.qs[UI.sess.i]; q.picked.push(q.pool[+d.pick]); return render(); }
-  if (d.unpick != null) { const q = UI.sess.qs[UI.sess.i]; q.picked.splice(+d.unpick, 1); return render(); }
+  if (d.pick != null) { const q = UI.sess.qs[UI.sess.i]; if (q.sel != null) { q.picked.splice(q.sel, 0, q.pool[+d.pick]); q.sel = null; } else q.picked.push(q.pool[+d.pick]); return render(); }
+  if (d.unpick != null) { const q = UI.sess.qs[UI.sess.i], k = +d.unpick; if (q.sel === k) { q.picked.splice(k, 1); q.sel = null; } else q.sel = k; return render(); }
   if (d.key) { UI.openKey[d.key] = !UI.openKey[d.key]; return render(); }
   if (d.learn) { const [c, l] = d.learn.split(":").map(Number); return startCards(shuffle(lesWords(c, l))); }
   if (d.testles) { const [c, l] = d.testles.split(":").map(Number); S.pos = { ch: c, les: l }; save(); return startTest("les", "mix", 10); }
