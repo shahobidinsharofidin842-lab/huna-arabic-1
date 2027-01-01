@@ -9,13 +9,13 @@ const norm = s => noHar(s).replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").rep
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const INTERVALS = [0, 1, 2, 4, 7, 15, 30]; // дни до следующего повтора по ступеням
 const KEY = "huna1-state";
-const APP_VERSION = 10; // увеличивай при каждом обновлении вместе с номером в sw.js
+const APP_VERSION = 11; // увеличивай при каждом обновлении вместе с номером в sw.js
 const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 010 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- состояние ----------
 const fresh = () => ({ pos: { ch: 1, les: 1 }, c: {}, hw: {}, ans: {}, custom: [], tests: [], days: {}, rate: 0.85, front: "ar", upd: 0 });
 let S = fresh();
-let UI = { tab: "today", ch: null, dlg: null, ref: false, sess: null, hwch: null, dOpt: { tr: true, har: true, mem: false }, wf: "all", wq: "", tset: { scope: "les", mode: "ar", n: 10 }, openKey: {} };
+let UI = { tab: "today", ch: null, dlg: null, ref: false, sess: null, hwch: null, dOpt: { tr: true, har: true, mem: false, nw: true }, wf: "all", wq: "", tset: { scope: "les", mode: "ar", n: 10 }, openKey: {} };
 
 function load() {
   try { const r = localStorage.getItem(KEY); if (r) S = Object.assign(fresh(), JSON.parse(r)); } catch (e) {}
@@ -215,9 +215,59 @@ function dlgNav(d) {
     <button class="btn line" style="flex:1" type="button" ${p ? `data-dlg="${p.id}"` : "disabled"}>‹ ${p ? lbl(p) : "Начало"}</button>
     <button class="btn" style="flex:1" type="button" ${n ? `data-dlg="${n.id}"` : "disabled"}>${n ? lbl(n) : "Конец книги"} ›</button></div>`;
 }
+// Новые слова урока в диалоге выделяем, как в учебнике: красным и подчёркнутым, при первом появлении.
+const PRE = ["وال", "بال", "فال", "لل", "ال", "وس", "و", "ف", "ب", "ل", "س"];
+const SUF = ["", "ي", "ك", "ه", "ها", "نا", "كم", "كن", "هم", "هن", "كما", "هما", "ت", "وا", "ون", "ين", "ان", "ا"];
+const cleanTok = s => norm(s).replace(/[^\u0621-\u064A]/g, "");
+function tokVariants(t) {
+  const out = [t];
+  for (const p of PRE) if (t.startsWith(p) && t.length - p.length >= 2) out.push(t.slice(p.length));
+  if (t.startsWith("و")) for (const p of PRE) { const r = t.slice(1); if (r.startsWith(p) && r.length - p.length >= 2) out.push(r.slice(p.length)); }
+  return out;
+}
+function sameWord(t, w) {
+  if (w.length < 2) return false;
+  if (w.length < 3) return t === w || t === "و" + w;
+  const ws = [w]; if (w.startsWith("ال")) ws.push(w.slice(2));
+  for (const x of tokVariants(t)) for (const y of ws) {
+    if (x === y) return true;
+    if (x.startsWith(y) && SUF.includes(x.slice(y.length))) return true;
+    if (y.endsWith("ه") && x.startsWith(y.slice(0, -1) + "ت") && SUF.includes(x.slice(y.length))) return true;
+    // глагол: та же основа с другой приставкой лица (يدرس → أدرس، تدرس، ندرس)
+    if (y.length >= 4 && "يتان".includes(y[0]) && x.length >= 4 && "يتان".includes(x[0]) && x.slice(1).startsWith(y.slice(1)) && SUF.includes(x.slice(y.length))) return true;
+  }
+  return false;
+}
+const markCache = {};
+function markNew(d) {
+  if (markCache[d.id]) return markCache[d.id];
+  const forms = [];
+  lesWords(d.ch, d.les).forEach(v => v.ar.split(/[|–\/=+]|\(|\)/).forEach(f => {
+    const ws = f.trim().split(/\s+/).map(cleanTok).filter(Boolean);
+    if (ws.length) forms.push({ id: v.id, ws });
+  }));
+  forms.sort((a, b) => b.ws.length - a.ws.length);
+  const used = {};
+  const res = d.lines.map(l => {
+    const toks = l[1].split(" "), cl = toks.map(cleanTok), flag = toks.map(() => false);
+    for (let i = 0; i < toks.length; i++) {
+      if (flag[i] || !cl[i]) continue;
+      for (const f of forms) {
+        if (used[f.id] || i + f.ws.length > toks.length) continue;
+        if (f.ws.every((w, k) => f.ws.length > 1 ? cl[i + k] === w || sameWord(cl[i + k], w) && w.length >= 3 : sameWord(cl[i + k], w))) {
+          for (let k = 0; k < f.ws.length; k++) flag[i + k] = true;
+          used[f.id] = 1; break;
+        }
+      }
+    }
+    return toks.map((t, i) => [t, flag[i]]);
+  });
+  return (markCache[d.id] = res);
+}
 function vDialog() {
   const d = DIALOGS.find(x => x.id === UI.dlg), o = UI.dOpt;
   const all = d.lines.map(l => l[1]).join(" . ");
+  const marks = markNew(d), who = [...new Set(d.lines.map(l => noHar(l[0])))];
   return `<button class="btn line" type="button" data-act="dlg-back">‹ К главе ${d.ch}</button>
   ${dlgNav(d)}
   <section class="card stack">
@@ -226,11 +276,12 @@ function vDialog() {
       <button class="chip" type="button" data-dopt="tr" aria-pressed="${o.tr}">Перевод</button>
       <button class="chip" type="button" data-dopt="har" aria-pressed="${o.har}">Огласовки</button>
       <button class="chip" type="button" data-dopt="mem" aria-pressed="${o.mem}">Заучивание</button>
+      <button class="chip" type="button" data-dopt="nw" aria-pressed="${o.nw}">Новые слова</button>
       <button class="chip needs-audio" type="button" data-say="${esc(all)}">Слушать всё</button>
     </div>
     ${o.mem ? `<p class="muted small">Вспомни реплику по переводу, потом нажми на неё и проверь себя. Нажми ещё раз, чтобы снова скрыть.</p>` : ""}
-    <div>${d.lines.map(l => `<div class="dl"><span class="who">${esc(o.har ? l[0] : noHar(l[0]))}</span>
-      <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${spkBtn(l[1])}<span class="ar txt ${o.mem ? "hide" : ""}" style="flex:1" ${o.mem ? 'data-reveal="1"' : ""}>${esc(o.har ? l[1] : noHar(l[1]))}</span></div>
+    <div>${d.lines.map((l, li) => `<div class="dl ${who.indexOf(noHar(l[0])) % 2 ? "alt" : ""}"><span class="who">${esc(o.har ? l[0] : noHar(l[0]))}</span>
+      <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${spkBtn(l[1])}<span class="ar txt ${o.mem ? "hide" : ""}" style="flex:1" ${o.mem ? 'data-reveal="1"' : ""}>${marks[li].map(m => { const t = esc(o.har ? m[0] : noHar(m[0])); return o.nw && m[1] ? `<span class="nw">${t}</span>` : t; }).join(" ")}</span></div>
       ${o.tr || o.mem ? `<div class="tr">${esc(l[2])}</div>` : ""}</div>`).join("")}</div>
   </section>
   ${dlgNav(d)}

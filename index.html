@@ -18,10 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* Идея: тетрадь ученика. Спокойный светлый фон, тёмно-бирюзовая шапка как в учебнике, крупный арабский текст. */
-:root{--bg:#f2f6f6;--surface:#fff;--ink:#0d2b33;--muted:#5b747a;--line:#d7e2e3;--accent:#0e7c86;--deep:#0a3a4a;--soft:#e0f1f2;--good:#1f8a4c;--bad:#c2412d;--on:#fff;
+:root{--bg:#f2f6f6;--surface:#fff;--ink:#0d2b33;--muted:#5b747a;--line:#d7e2e3;--accent:#0e7c86;--deep:#0a3a4a;--soft:#e0f1f2;--good:#1f8a4c;--bad:#c2412d;--new:#d32222;--on:#fff;
 --ui:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ar:"Noto Naskh Arabic","Geeza Pro","Noto Sans Arabic","Traditional Arabic",serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#07181d;--surface:#0f262d;--ink:#e6f1f2;--muted:#8fa9ae;--line:#1e3d45;--accent:#3cc0c9;--deep:#06222b;--soft:#12353c;--good:#4cc38a;--bad:#f0806c;--on:#04161a}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#07181d;--surface:#0f262d;--ink:#e6f1f2;--muted:#8fa9ae;--line:#1e3d45;--accent:#3cc0c9;--deep:#06222b;--soft:#12353c;--good:#4cc38a;--bad:#f0806c;--on:#04161a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#07181d;--surface:#0f262d;--ink:#e6f1f2;--muted:#8fa9ae;--line:#1e3d45;--accent:#3cc0c9;--deep:#06222b;--soft:#12353c;--good:#4cc38a;--bad:#f0806c;--new:#ff8a7a;--on:#04161a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#07181d;--surface:#0f262d;--ink:#e6f1f2;--muted:#8fa9ae;--line:#1e3d45;--accent:#3cc0c9;--deep:#06222b;--soft:#12353c;--good:#4cc38a;--bad:#f0806c;--new:#ff8a7a;--on:#04161a}
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--ui);-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -63,6 +63,7 @@ body.no-audio .spk,body.no-audio .needs-audio{display:none}
 .dl{padding:10px 0;border-top:1px solid var(--line)}.dl:first-child{border-top:0}
 .dl .who{font-size:16px;color:var(--accent);font-family:var(--ar);direction:rtl;display:block;text-align:right}
 .dl .txt{font-size:24px;text-align:right;display:block}.dl .tr{font-size:14px;color:var(--muted)}
+.dl.alt .txt{color:var(--accent)}.nw{color:var(--new);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px}
 .dl .txt.hide{filter:blur(7px);cursor:pointer}
 .flash{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;cursor:pointer}
 .flash .big{font-size:38px}.flash .bigru{font-size:22px;font-weight:700}
@@ -99,9 +100,9 @@ details>summary{cursor:pointer;font-weight:700;padding:4px 0}
   <button type="button" data-tab="homework"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>Д/З</button>
 </nav>
 </div>
-<script src="data.js?v=10"></script>
-<script src="content.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="data.js?v=11"></script>
+<script src="content.js?v=11"></script>
+<script src="app.js?v=11"></script>
 <script>
 if ("serviceWorker" in navigator) {
   // когда на сайте появилась новая версия, страница один раз перезагружается сама
